@@ -9,7 +9,7 @@ license = "MIT OR Apache-2.0"
 crate-type = ["staticlib", "rlib"]
 
 # Assumes a sibling checkout of https://github.com/rockenrooster/density
-# (7z-codecs and Density side by side); edit the path if yours differs.
+# (7zip-codecs and Density side by side); edit the path if yours differs.
 [dependencies]
 density = { package = "density-rs", path = "../../../Density" }
 

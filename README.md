@@ -1,4 +1,4 @@
-# 7z-codecs: external codec DLLs for 7-Zip
+# 7zip-codecs: external codec DLLs for 7-Zip
 
 Four Windows external-codec DLLs for 7-Zip, built from one CMake project:
 
@@ -6,7 +6,7 @@ Four Windows external-codec DLLs for 7-Zip, built from one CMake project:
 |---|---|---:|---|
 | `ZstdCodec.dll` | `Zstandard` | `0x4F71101` | zstd (streaming, encoder + decoder) |
 | `FastLzma2Codec.dll` | `FastLZMA2` | `0x21` (LZMA2) | fast-lzma2 encoder emitting **standard LZMA2** streams |
-| `DensityCodec.dll` | `DensityChameleon` / `DensityCheetah` / `DensityLion` | `0x3F3CEFAE0460000{1,2,3}` | Density (Rust) via a framed 4 MiB chunk stream |
+| `DensityCodec.dll` | `Density1` / `Density5` / `Density9` (Chameleon / Cheetah / Lion) | `0x3F3CEFAE0460000{1,2,3}` | Density (Rust) via a framed 4 MiB chunk stream |
 | `ZpaqCodec.dll` | `Zpaq1` … `Zpaq5` | `0x3F6AB3E446D1000{1..5}` | libzpaq levels 1–5 via a framed 4 MiB chunk stream |
 
 All methods appear in 7-Zip's Add-to-archive **Compression method** drop-down
@@ -38,7 +38,7 @@ with no `*`.
 
 ```text
 DevFolder/
-  7z-codecs/                     this repo
+  7zip-codecs/                   this repo
   Density/                       github.com/rockenrooster/density
   zpaq/                          github.com/rockenrooster/zpaq-gui (libzpaq.h/.cpp)
   _external/
@@ -57,7 +57,7 @@ edit it if your Density checkout lives elsewhere.
 ## Build
 
 ```powershell
-cd 7z-codecs
+cd 7zip-codecs
 .\scripts\build.ps1                # defaults to the sibling layout above
 ```
 
@@ -79,15 +79,44 @@ Then verify: `& "$env:ProgramFiles\7-Zip\7z.exe" i | Select-String "Zstandard|Fa
 ```powershell
 7z a out.7z myfolder\ -m0=Zstandard          # or any method name from the table
 7z a out.7z myfolder\ -m0=FastLZMA2 -mmt=8
-7z a out.7z myfolder\ -m0=DensityCheetah
+7z a out.7z myfolder\ -m0=Density5           # Density: 1 fastest, 5 mid, 9 best ratio
 7z a out.7z myfolder\ -m0=Zpaq2
 ```
 
-Levels: the GUI's compression-level selector does not reach external codecs.
-`Zstandard` takes `x=1..22` (default 17) and `FastLZMA2` takes `x=1..10`
-(default 6) plus `d=<dict size>`, via CLI or the dialog's Parameters field
-(e.g. `0=Zstandard:x=19`). Density has no levels; Zpaq levels are chosen by
-method name. `-mmt` reaches `Zstandard` and `FastLZMA2`.
+Levels: for the `7z` format, 7-Zip forwards the GUI **Compression level**
+drop-down (Store 0, Fastest 1, Fast 3, Normal 5, Maximum 7, Ultra 9) to
+every selected coder, external ones included — so the drop-down *does*
+drive `Zstandard` and `FastLZMA2`, but GUI Ultra means zstd level 9, not
+22. The full ranges are `x=1..22` for `Zstandard` (default 17 when no
+level is given) and `x=1..10` for `FastLZMA2` (default 6; also
+`d=<dict size>`), reachable from the CLI (`-mx=19` or
+`-m0=Zstandard:x=19`) or the dialog's **Parameters** field (`x=19`).
+`Density*` and `Zpaq*` take no level property: the choice is baked into
+the method name, a GUI level pick is skipped as an optional property, and
+an explicit `-m0=Density5:x=7` is rejected. `-mmt` reaches `Zstandard`
+and `FastLZMA2`.
+
+## Explorer context-menu presets (optional)
+
+```powershell
+.\scripts\context-menu.ps1             # install; -Uninstall removes again
+```
+
+Adds a per-user (no admin needed) cascading Explorer menu — right-click a
+file or folder → **7-Zip codec presets** → codec → preset — that packs the
+item into `<name>.7z` beside it using `7zG.exe`:
+
+| Codec | Presets |
+|---|---|
+| Zstandard | Fast `x=3` · Normal `x=17` · Max `x=22` |
+| FastLZMA2 | Fast `x=3` · Normal `x=6` · Max `x=10` |
+| Density | Fastest `Density1` · Balanced `Density5` · Best `Density9` |
+| Zpaq | Fast `Zpaq1` · Normal `Zpaq3` · Max `Zpaq5` (very slow) |
+
+The codec DLLs must be installed first. On Windows 11 the menu lives in the
+classic layer ("Show more options" / Shift+F10). Multi-selection archives
+each item separately (7-Zip's own "Add to" combines instead). If nested
+submenus don't render on your Windows build, reinstall with `-Flat`.
 
 ## Test
 

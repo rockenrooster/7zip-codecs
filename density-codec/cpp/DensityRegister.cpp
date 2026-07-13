@@ -40,13 +40,16 @@ void *CreateLionEncoder() {
 
 }  // namespace
 
+// Level-style names: 1 = Chameleon (fastest), 5 = Cheetah, 9 = Lion (best
+// ratio). Decoding goes by method ID, so archives created under the old
+// DensityChameleon/DensityCheetah/DensityLion names extract unchanged.
 REGISTER_CODECS_VAR {
     {CreateChameleonDecoder, CreateChameleonEncoder,
-     kMethodIdChameleon, "DensityChameleon", 1, false},
+     kMethodIdChameleon, "Density1", 1, false},
     {CreateCheetahDecoder, CreateCheetahEncoder,
-     kMethodIdCheetah, "DensityCheetah", 1, false},
+     kMethodIdCheetah, "Density5", 1, false},
     {CreateLionDecoder, CreateLionEncoder,
-     kMethodIdLion, "DensityLion", 1, false},
+     kMethodIdLion, "Density9", 1, false},
 };
 
 REGISTER_CODECS(Density)

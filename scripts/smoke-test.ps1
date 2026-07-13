@@ -12,7 +12,7 @@ param(
     # very slow; pass them explicitly for a full pass.
     [string[]]$Methods = @(
         'Zstandard', 'FastLZMA2',
-        'DensityChameleon', 'DensityCheetah', 'DensityLion',
+        'Density1', 'Density5', 'Density9',
         'Zpaq1', 'Zpaq2', 'Zpaq3')
 )
 

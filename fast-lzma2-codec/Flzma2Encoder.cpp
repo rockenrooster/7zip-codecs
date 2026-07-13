@@ -117,8 +117,11 @@ Z7_COM7F_IMF(CFlzma2Encoder::SetCoderProperties(
       }
       case NCoderPropID::kExpectedDataSize:
         break;
+      // The 7z handler stamps optional props (kNumThreadGroups, ...) onto
+      // every method; only PROPIDs it injects can reach here, so ignore
+      // unknown ones instead of failing the whole archive operation.
       default:
-        return E_INVALIDARG;
+        break;
     }
   }
   return S_OK;

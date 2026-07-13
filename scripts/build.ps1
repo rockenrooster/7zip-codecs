@@ -42,11 +42,29 @@ if (-not $BuildDirectory) {
     $BuildDirectory = Join-Path $ProjectRoot "build-$Architecture"
 }
 
-foreach ($Command in @('cmake', 'cargo', 'rustup')) {
+foreach ($Command in @('cargo', 'rustup')) {
     if (-not (Get-Command $Command -ErrorAction SilentlyContinue)) {
         throw "Required command '$Command' was not found in PATH."
     }
 }
+
+# MSYS2/MinGW builds of CMake treat "D:\..." as a relative POSIX path and
+# break -S/-B; use a native CMake: first non-POSIX one on PATH, then the
+# Kitware default install, then the Visual Studio bundled copy.
+$CMakeCandidates = @(Get-Command cmake -All -ErrorAction SilentlyContinue |
+        ForEach-Object Source |
+        Where-Object { $_ -notmatch 'msys|mingw|cygwin|\\usr\\' })
+$CMakeCandidates += "$env:ProgramFiles\CMake\bin\cmake.exe"
+$VsWhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+if (Test-Path $VsWhere) {
+    $CMakeCandidates += @(& $VsWhere -latest -products * `
+        -find 'Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe' 2>$null)
+}
+$CMake = $CMakeCandidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+if (-not $CMake) {
+    throw 'No native CMake found (PATH, Program Files, or Visual Studio).'
+}
+Write-Host "Using CMake: $CMake"
 
 $RustTarget = switch ($Architecture) {
     'Win32' { 'i686-pc-windows-msvc' }
@@ -64,7 +82,7 @@ $Fl2Source = (Resolve-Path $Fl2Source).Path
 $DensitySource = (Resolve-Path $DensitySource).Path
 $ZpaqSource = (Resolve-Path $ZpaqSource).Path
 
-cmake -S $ProjectRoot -B $BuildDirectory `
+& $CMake -S $ProjectRoot -B $BuildDirectory `
     -A $Architecture `
     -DSEVENZIP_SOURCE_DIR="$SevenZipSource" `
     -DZSTD_SOURCE_DIR="$ZstdSource" `
@@ -76,7 +94,7 @@ if ($LASTEXITCODE -ne 0) {
     throw 'CMake configuration failed.'
 }
 
-cmake --build $BuildDirectory --config $Configuration
+& $CMake --build $BuildDirectory --config $Configuration
 if ($LASTEXITCODE -ne 0) {
     throw 'CMake build failed.'
 }

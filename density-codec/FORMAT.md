@@ -48,9 +48,13 @@ developer ID `3C EF AE 04 60`, and a two-byte method number:
 
 | Name | ID |
 |---|---:|
-| `DensityChameleon` | `0x3F3CEFAE04600001` |
-| `DensityCheetah` | `0x3F3CEFAE04600002` |
-| `DensityLion` | `0x3F3CEFAE04600003` |
+| `Density1` (Chameleon) | `0x3F3CEFAE04600001` |
+| `Density5` (Cheetah) | `0x3F3CEFAE04600002` |
+| `Density9` (Lion) | `0x3F3CEFAE04600003` |
+
+The methods were originally registered as `DensityChameleon`,
+`DensityCheetah`, and `DensityLion`. Only the names changed; decoding goes
+by ID, so archives made under the old names extract unchanged.
 
 Do not change these after distributing archives. Changing the framing requires
 a new format version, and an incompatible algorithm change should receive a
