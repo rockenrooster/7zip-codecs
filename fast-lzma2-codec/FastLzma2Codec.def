@@ -1,0 +1,8 @@
+LIBRARY FastLzma2Codec
+EXPORTS
+  CreateObject PRIVATE
+  GetNumberOfMethods PRIVATE
+  GetMethodProperty PRIVATE
+  CreateDecoder PRIVATE
+  CreateEncoder PRIVATE
+  GetModuleProp PRIVATE
