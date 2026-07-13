@@ -98,25 +98,29 @@ and `FastLZMA2`.
 
 ## Explorer context-menu presets (optional)
 
-```powershell
-.\scripts\context-menu.ps1             # install; -Uninstall removes again
-```
+A cascading **7-Zip ext** menu — it sorts directly under the official
+**7-Zip** entry — with "Add to archive..." presets for files and folders,
+built on Explorer's CommandStore. Install by importing
+[scripts/7z-ext.reg](scripts/7z-ext.reg) or by running
+`scripts\context-menu.ps1` from an **elevated** PowerShell (the
+CommandStore lives under HKLM); remove with `scripts\7z-ext-remove.reg`
+or `context-menu.ps1 -Uninstall`. Both .reg files are generated from the
+preset table inside the script — edit the table, then
+`context-menu.ps1 -Export` regenerates them.
 
-Adds a per-user (no admin needed) cascading Explorer menu — right-click a
-file or folder → **7-Zip codec presets** → codec → preset — that packs the
-item into `<name>.7z` beside it using `7zG.exe`:
+| Entries | Command core | Archive |
+|---|---|---|
+| Fast LZMA2 | `-m0=BCJ -m1=FastLZMA2:x=10` | `<name>.7z` |
+| ZSTD Normal / Max -14 / Ultra -22 | `-m0=BCJ -m1=Zstandard:x=1/14/22` | `<name>.7z` |
+| Density Fast / Normal / Max | `-m0=Density1/5/9` | `<name>.dense` |
+| Zpaq Fast / Normal / Max | `-m0=Zpaq1/3/5` | `<name>.7z` |
 
-| Codec | Presets |
-|---|---|
-| Zstandard | Fast `x=3` · Normal `x=17` · Max `x=22` |
-| FastLZMA2 | Fast `x=3` · Normal `x=6` · Max `x=10` |
-| Density | Fastest `Density1` · Balanced `Density5` · Best `Density9` |
-| Zpaq | Fast `Zpaq1` · Normal `Zpaq3` · Max `Zpaq5` (very slow) |
-
-The codec DLLs must be installed first. On Windows 11 the menu lives in the
-classic layer ("Show more options" / Shift+F10). Multi-selection archives
-each item separately (7-Zip's own "Add to" combines instead). If nested
-submenus don't render on your Windows build, reinstall with `-Flat`.
+Every entry produces a 7z container via `7zG.exe`; the `.dense` extension
+is cosmetic (7-Zip identifies the container by signature, and its Extract
+entries still appear for unknown extensions). The codec DLLs must be
+installed first. On Windows 11 the menu is in the classic layer ("Show
+more options" / Shift+F10). Multi-selection archives each item separately
+(7-Zip's own "Add to" combines instead).
 
 ## Test
 
