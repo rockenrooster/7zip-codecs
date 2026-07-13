@@ -6,7 +6,14 @@ param(
     # Optional: a 7z.exe with NO codec DLLs. When given, FastLZMA2 archives
     # are additionally tested and extracted with it to prove the streams are
     # standard LZMA2.
-    [string]$StockSevenZip = ''
+    [string]$StockSevenZip = '',
+
+    # Zpaq4/Zpaq5 are omitted from the default list only because they are
+    # very slow; pass them explicitly for a full pass.
+    [string[]]$Methods = @(
+        'Zstandard', 'FastLZMA2',
+        'DensityChameleon', 'DensityCheetah', 'DensityLion',
+        'Zpaq1', 'Zpaq2', 'Zpaq3')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -35,7 +42,7 @@ try { $Rng.GetBytes($RandomBytes) } finally { $Rng.Dispose() }
 
 $Files = @(Get-ChildItem $Inputs -File | Sort-Object Name)
 
-foreach ($Method in @('Zstandard', 'FastLZMA2')) {
+foreach ($Method in $Methods) {
     foreach ($File in $Files) {
         $Case = "$Method-$($File.BaseName)"
         $Archive = Join-Path $WorkingDirectory "$Case.7z"

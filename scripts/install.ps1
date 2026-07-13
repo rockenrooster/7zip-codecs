@@ -14,7 +14,7 @@ $SevenZipDirectory = (Resolve-Path $SevenZipDirectory).Path
 $CodecDirectory = Join-Path $SevenZipDirectory 'Codecs'
 New-Item -ItemType Directory -Path $CodecDirectory -Force | Out-Null
 
-foreach ($Name in 'ZstdCodec.dll', 'FastLzma2Codec.dll') {
+foreach ($Name in 'ZstdCodec.dll', 'FastLzma2Codec.dll', 'DensityCodec.dll', 'ZpaqCodec.dll') {
     $Dll = Join-Path $BuildDirectory "bin\Release\$Name"
     if (-not (Test-Path $Dll)) {
         throw "Missing $Dll; run scripts\build.ps1 first."
@@ -25,5 +25,5 @@ foreach ($Name in 'ZstdCodec.dll', 'FastLzma2Codec.dll') {
 
 $SevenZip = Join-Path $SevenZipDirectory '7z.exe'
 if (Test-Path $SevenZip) {
-    & $SevenZip i | Select-String -Pattern 'Zstandard|FastLZMA2'
+    & $SevenZip i | Select-String -Pattern 'Zstandard|FastLZMA2|Density|Zpaq'
 }

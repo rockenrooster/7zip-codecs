@@ -1,0 +1,20 @@
+[package]
+name = "density-7zip-bridge"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+# Assumes a sibling checkout of https://github.com/rockenrooster/density
+# (7z-codecs and Density side by side); edit the path if yours differs.
+[dependencies]
+density = { package = "density-rs", path = "../../../Density" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "unwind"

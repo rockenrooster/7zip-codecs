@@ -1,55 +1,68 @@
-# Extra codec DLLs for 7-Zip: Zstandard and FastLZMA2
+# 7z-codecs: external codec DLLs for 7-Zip
 
-Two Windows external-codec DLLs for 7-Zip:
+Four Windows external-codec DLLs for 7-Zip, built from one CMake project:
 
-| DLL | Method name | Method ID | What it is |
+| DLL | Method name(s) | Method ID(s) | Engine |
 |---|---|---:|---|
-| `ZstdCodec.dll` | `Zstandard` | `0x4F71101` | zstd encoder + decoder over the streaming libzstd API |
+| `ZstdCodec.dll` | `Zstandard` | `0x4F71101` | zstd (streaming, encoder + decoder) |
 | `FastLzma2Codec.dll` | `FastLZMA2` | `0x21` (LZMA2) | fast-lzma2 encoder emitting **standard LZMA2** streams |
+| `DensityCodec.dll` | `DensityChameleon` / `DensityCheetah` / `DensityLion` | `0x3F3CEFAE0460000{1,2,3}` | Density (Rust) via a framed 4 MiB chunk stream |
+| `ZpaqCodec.dll` | `Zpaq1` … `Zpaq5` | `0x3F6AB3E446D1000{1..5}` | libzpaq levels 1–5 via a framed 4 MiB chunk stream |
 
-## Why this exists
+All methods appear in 7-Zip's Add-to-archive **Compression method** drop-down
+for the `7z` format (files and folders): each codec reports an encoder,
+exactly one stream, and an explicit `kIsFilter = false`, which is the gate
+the dialog applies to external codecs. `7z i` must show them as `ED`/`E `
+with no `*`.
 
-7-Zip's Add-to-archive dialog only lists an external codec in the
-Compression-method drop-down when the codec reports an encoder, exactly one
-stream, and an explicit `kIsFilter = false` property. Popular codec packs
-(for example tc4shell's Modern7z) predate that last requirement — `7z i`
-shows their codecs as `ED*`, where `*` means "kIsFilter not reported" — so
-their methods never appear in the drop-down and are usable only from the
-command line, and their separate `.zst` archive *format* appears for
-single files only, never folders. These DLLs register the same engines in a
-way that passes the drop-down gate (`7z i` shows them as `ED` / `E` with no
-`*`), so both methods can be picked in the GUI when compressing folders
-into `.7z` archives.
+## Compatibility notes
 
-## Compatibility
+- `Zstandard` uses the method ID, raw-frame layout, and `{version, level}`
+  coder properties established by the 7-Zip-zstd project; archives
+  interoperate both directions with Modern7z / 7-Zip ZS builds.
+- `FastLZMA2` archives are plain LZMA2: **stock 7-Zip extracts them with no
+  codec DLLs installed**. No decoder is registered; the built-in LZMA2
+  encoder/decoder are unaffected.
+- `Density*` and `Zpaq*` use private method IDs and framing documented in
+  [density-codec/FORMAT.md](density-codec/FORMAT.md) and
+  [zpaq-codec/FORMAT.md](zpaq-codec/FORMAT.md). Archives using them need the
+  matching DLL installed to extract. Frames are independent, so memory stays
+  bounded and solid archives support partial extraction; see the FORMAT files
+  before distributing archives.
 
-- `Zstandard` uses the method ID and raw-zstd-frame stream layout
-  established by the 7-Zip-zstd project, and stores/accepts the ecosystem's
-  `{version, level}` coder properties. Archives interoperate in both
-  directions with Modern7z and 7-Zip ZS builds (verified against Modern7z
-  on 7-Zip 26.01).
-- `FastLZMA2` archives are plain LZMA2 to any consumer: **stock 7-Zip
-  extracts them with no codec DLLs installed** (verified). The DLL registers
-  no decoder; 7-Zip prefers internal codecs when resolving by ID, so the
-  built-in LZMA2 encoder and decoder are unaffected.
+## Prerequisites and layout
+
+- Windows 10+, Visual Studio 2022+ with **Desktop development with C++**,
+  CMake 3.24+, and (for the Density bridge) stable Rust with `rustup`.
+- Source trees, by default expected as siblings of this repo:
+
+```text
+DevFolder/
+  7z-codecs/                     this repo
+  Density/                       github.com/rockenrooster/density
+  zpaq/                          github.com/rockenrooster/zpaq-gui (libzpaq.h/.cpp)
+  _external/
+    7zip-26.01/                  github.com/ip7z/7zip @ 26.01 (match your 7-Zip)
+    zstd-1.5.7/                  github.com/facebook/zstd @ v1.5.7
+    fast-lzma2-1.0.1/            github.com/conor42/fast-lzma2 @ v1.0.1
+```
+
+Every location can be overridden: `scripts\build.ps1` takes
+`-SevenZipSource`, `-ZstdSource`, `-Fl2Source`, `-DensitySource`, and
+`-ZpaqSource` (CMake cache variables of the same spirit exist for direct
+CMake use). The Density Rust bridge additionally hardcodes the sibling
+path in [density-codec/rust/Cargo.toml](density-codec/rust/Cargo.toml);
+edit it if your Density checkout lives elsewhere.
 
 ## Build
 
-Prerequisites: Visual Studio 2022+ with C++, CMake 3.24+, and source trees
-for [ip7z/7zip](https://github.com/ip7z/7zip) (tag matching your installed
-7-Zip), [facebook/zstd](https://github.com/facebook/zstd) (tag `v1.5.7`),
-and [conor42/fast-lzma2](https://github.com/conor42/fast-lzma2) (tag
-`v1.0.1`). Then:
-
 ```powershell
-.\scripts\build.ps1 `
-  -SevenZipSource D:\path\to\7zip `
-  -ZstdSource D:\path\to\zstd `
-  -Fl2Source D:\path\to\fast-lzma2 `
-  -Architecture x64
+cd 7z-codecs
+.\scripts\build.ps1                # defaults to the sibling layout above
 ```
 
-Outputs land in `build-x64\bin\Release\`.
+Outputs land in `build-x64\bin\Release\` (four DLLs). `-Architecture Win32`
+or `ARM64` cross-builds (ARM64 zpaq uses the ZPAQL interpreter, `NOJIT`).
 
 ## Install
 
@@ -57,34 +70,30 @@ From an elevated PowerShell (Program Files needs admin):
 
 ```powershell
 .\scripts\install.ps1
-& "$env:ProgramFiles\7-Zip\7z.exe" i | Select-String "Zstandard|FastLZMA2"
 ```
 
-Both methods then appear in the Add-to-archive Compression-method
-drop-down for the `7z` format (files and folders alike) and work from the
-command line:
+Then verify: `& "$env:ProgramFiles\7-Zip\7z.exe" i | Select-String "Zstandard|FastLZMA2|Density|Zpaq"`
+
+## Use
 
 ```powershell
-7z a out.7z myfolder\ -m0=Zstandard
+7z a out.7z myfolder\ -m0=Zstandard          # or any method name from the table
 7z a out.7z myfolder\ -m0=FastLZMA2 -mmt=8
+7z a out.7z myfolder\ -m0=DensityCheetah
+7z a out.7z myfolder\ -m0=Zpaq2
 ```
 
-## Levels and options
-
-The GUI's compression-level selector does not reach external codecs; the
-defaults below apply when a method is picked in the drop-down. To set a
-level, use the dialog's Parameters field or the command line:
-
-- `Zstandard`: `x=1..22`, default `17` (the ecosystem's "Normal").
-  Example parameter field: `0=Zstandard:x=19`. Multithreads via `-mmt=N`.
-- `FastLZMA2`: `x=1..10`, default `6`; also accepts `d=<dictionary size>`.
-  Multithreads via `-mmt=N`. Dictionary is automatically reduced for small
-  inputs, and the LZMA2 dictionary property byte always matches.
+Levels: the GUI's compression-level selector does not reach external codecs.
+`Zstandard` takes `x=1..22` (default 17) and `FastLZMA2` takes `x=1..10`
+(default 6) plus `d=<dict size>`, via CLI or the dialog's Parameters field
+(e.g. `0=Zstandard:x=19`). Density has no levels; Zpaq levels are chosen by
+method name. `-mmt` reaches `Zstandard` and `FastLZMA2`.
 
 ## Test
 
 ```powershell
-.\scripts\smoke-test.ps1                       # against the installed 7-Zip
+.\scripts\smoke-test.ps1                                    # default method set
+.\scripts\smoke-test.ps1 -Methods Zpaq4,Zpaq5               # the slow ones
 .\scripts\smoke-test.ps1 -StockSevenZip C:\path\to\plain\7z.exe   # + stock-extract proof
 ```
 
