@@ -1,5 +1,16 @@
 # 7zip-codecs: external codec DLLs for 7-Zip
 
+**Adds Zstandard, Fast LZMA2, Density and ZPAQ compression to the normal 7-Zip for Windows.** Install four DLLs and
+the new methods appear in 7-Zip's **Add to Archive** dialog and on its command line, next to LZMA2 and the rest.
+
+<p align="center">
+  <img src="docs/images/compression-methods.png" width="630" alt="7-Zip's Add to Archive dialog with the Compression method list open: LZMA2, LZMA, PPMd, BZip2, then Density1, Density5, Density9, FastLZMA2, Zpaq1 to Zpaq5 and Zstandard">
+</p>
+
+There are no prebuilt downloads yet: [build](#build) the DLLs, then [install](#install) them into 7-Zip's `Codecs`
+folder. Archives made with `FastLZMA2` open in any stock 7-Zip; the other methods need the DLLs to extract (see
+[Compatibility notes](#compatibility-notes)).
+
 Four Windows external-codec DLLs for 7-Zip, built from one CMake project:
 
 | DLL | Method name(s) | Method ID(s) | Engine |
